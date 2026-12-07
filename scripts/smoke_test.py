@@ -8,7 +8,7 @@ On the wall, body +x points UP the wall and body -z points INTO the wall.
   2. thrust up + into the wall, above weight   -> climbs and stays on the wall
   3. thrust up + into the wall, below weight   -> slides down, slower than free fall (free wheels give no grip)
   4. thrust forward + down on the floor        -> rolls toward the wall on its free wheels
-  5. tilt command across +/-180 deg            -> servo takes the short way round
+  5. tilt command past the servo range         -> servo stops at the +/-150 deg limit
 
 Usage:
     uv run python scripts/smoke_test.py
@@ -67,7 +67,7 @@ def main():
     with launch_simulation(env_cfg, args_cli):
         env = gym.make(TASK, cfg=env_cfg)
         u = env.unwrapped
-        weight = 2.0 * 9.81
+        weight = u._weight
         print(f"[smoke] obs {env.observation_space}, critic {u.state_space}, actions {env.action_space}")
         print(f"[smoke] thrust_max per prop = {u.cfg.thrust_max:.1f} N, robot weight = {weight:.1f} N")
         results = {}
@@ -83,6 +83,8 @@ def main():
         def wall_gap(r):
             return (u.cfg.wall_x - r["end"][:, 0]).mean().item()
 
+        touching = u.cfg.ride_height + 0.03  # [m] body-to-surface distance that still counts as on the surface
+
         # 1) zero thrust on the wall
         reset(start_mode=2)
         r = run_phase(env, [0.0] * 4, 0.4)
@@ -94,11 +96,11 @@ def main():
         mag_hi = 1.0
         up_force = 2 * mag_hi * up * u.cfg.thrust_max
         reset(start_mode=1, height=0.8)
-        r = run_phase(env, push(up, into, mag_hi) * 2, 1.0)
+        r = run_phase(env, push(up, into, mag_hi) * 2, 0.5)  # short: a longer climb runs off the top of the wall
         dz = (r["end"][:, 2] - r["start"][:, 2]).mean().item()
         results["upward thrust > weight climbs"] = (
-            dz > 0.2 and wall_gap(r) < 0.1,
-            f"up force {up_force:.1f} N: dz={dz:+.2f} m in 1 s, wall gap={wall_gap(r):.3f} m",
+            dz > 0.2 and wall_gap(r) < touching,
+            f"up force {up_force:.1f} N: dz={dz:+.2f} m in 0.5 s, wall gap={wall_gap(r):.3f} m",
         )
 
         # 3) same direction, upward part < weight
@@ -107,7 +109,7 @@ def main():
         r = run_phase(env, push(up, into, mag_lo) * 2, 0.4)
         dz = (r["end"][:, 2] - r["start"][:, 2]).mean().item()
         results["upward thrust < weight slides slower"] = (
-            -0.6 < dz < -0.05 and wall_gap(r) < 0.1,
+            -0.6 < dz < -0.05 and wall_gap(r) < touching,
             f"up force {0.6 * weight:.1f} N: dz={dz:+.2f} m in 0.4 s, wall gap={wall_gap(r):.3f} m",
         )
 
@@ -116,9 +118,9 @@ def main():
         r = run_phase(env, push(1.0, -0.3, 0.3) * 2, 0.5)
         dx = (r["end"][:, 0] - r["start"][:, 0]).mean().item()
         z_end = r["end"][:, 2].mean().item()
-        results["forward thrust rolls on floor"] = (dx > 0.1 and z_end < 0.1, f"dx={dx:+.2f} m in 0.5 s, z={z_end:.3f} m")
+        results["forward thrust rolls on floor"] = (dx > 0.1 and z_end < touching, f"dx={dx:+.2f} m in 0.5 s, z={z_end:.3f} m")
 
-        # 5) tilt wrap: target 170 deg, then -170 deg -> joint should go to +190 deg, not swing back to -170
+        # 5) tilt limits: target 170 deg, then -170 deg -> servo stops at +150, then -150 (no wrap-around)
         reset(start_mode=0)
         tiny = 0.1  # small thrust so the robot stays put; enough to steer the servo
 
@@ -126,10 +128,18 @@ def main():
             t = math.radians(deg)  # force direction = -(sin t, cos t)
             return [-tiny * math.sin(t), -tiny * math.cos(t)] * 2
 
-        run_phase(env, tilt_cmd(170), 1.0)
-        run_phase(env, tilt_cmd(-170), 0.5)
-        tilt = math.degrees(u.robot.data.joint_pos.torch[:, u._tilt_ids].mean().item())
-        results["tilt wraps the short way"] = (abs(tilt - 190) < 10, f"joint = {tilt:.0f} deg (want 190)")
+        def tilt_deg():
+            return math.degrees(u.robot.data.joint_pos.torch[:, u._tilt_ids].mean().item())
+
+        lim = math.degrees(u.cfg.tilt_limit)
+        run_phase(env, tilt_cmd(170), 1.5)
+        hi = tilt_deg()
+        run_phase(env, tilt_cmd(-170), 1.5)
+        lo = tilt_deg()
+        results["tilt stops at the servo limits"] = (
+            abs(hi - lim) < 10 and abs(lo + lim) < 10,
+            f"joint = {hi:+.0f} then {lo:+.0f} deg (want +/-{lim:.0f})",
+        )
 
         print("\n================ smoke test ================")
         ok = True

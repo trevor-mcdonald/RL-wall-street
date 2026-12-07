@@ -24,9 +24,22 @@ TILT_JOINTS = ["front_tilt", "rear_tilt"]
 WHEEL_JOINTS = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
 PROP_BODIES = ["front_prop", "rear_prop"]
 
+# must match scripts/make_vertigo_urdf.py
+WHEEL_RADIUS = 0.1003  # [m] 7.9 in diameter
+WHEEL_DROP = 0.055  # [m] wheel centres sit this far below the chassis centre (body origin)
+RIDE_HEIGHT = WHEEL_RADIUS + WHEEL_DROP  # [m] body origin to the surface when resting on the wheels
+TILT_LIMIT = 2.618  # [rad] +/-150 deg (300 deg servo range)
+SERVO_TORQUE = 2.47  # [N m] goBILDA 25-2 stall torque at 7.4 V
+SERVO_SPEED = 6.28  # [rad/s] goBILDA 25-2 no-load speed at 7.4 V (60 RPM)
+
+# Rubber-band tyres. Newton/MuJoCo uses the LARGER friction of the two touching bodies, so the robot's own value
+# must not exceed the surfaces' (env_cfg.py), or it would override them. 0.4 = deliberately conservative.
+ROBOT_MATERIAL = sim_utils.RigidBodyMaterialCfg(static_friction=0.4, dynamic_friction=0.4, restitution=0.0)
+
 VERTIGO_CFG = ArticulationCfg(
     spawn=sim_utils.UsdFileCfg(
         usd_path=str(VERTIGO_USD_PATH),
+        physics_material=ROBOT_MATERIAL,
         rigid_props=[
             sim_utils.UsdPhysicsRigidBodyCfg(rigid_body_enabled=True),
             PhysxRigidBodyCfg(
@@ -45,13 +58,13 @@ VERTIGO_CFG = ArticulationCfg(
             NewtonArticulationCfg(self_collision_enabled=False),
         ],
     ),
-    init_state=ArticulationCfg.InitialStateCfg(pos=(0.0, 0.0, 0.07), joint_pos={".*": 0.0}),
+    init_state=ArticulationCfg.InitialStateCfg(pos=(0.0, 0.0, RIDE_HEIGHT + 0.002), joint_pos={".*": 0.0}),
     actuators={
-        # position-controlled 360-degree tilt servos (one per propeller, axis = body Y)
+        # position-controlled tilt servos, 300 deg range (one per propeller, axis = body Y)
         "tilt_servos": ImplicitActuatorCfg(
             joint_names_expr=TILT_JOINTS,
-            joint_effort_limit=5.0,
-            joint_velocity_limit=8.0,
+            joint_effort_limit=SERVO_TORQUE,
+            joint_velocity_limit=SERVO_SPEED,
             stiffness=20.0,
             damping=1.0,
         ),
@@ -64,4 +77,4 @@ VERTIGO_CFG = ArticulationCfg(
         ),
     },
 )
-"""Vertigo-style robot: 4 free-rolling wheels + 2 propellers on 360-degree tilt joints (axis = body Y)."""
+"""Vertigo-style robot: 4 free-rolling wheels + 2 propellers on +/-150 deg tilt joints (axis = body Y)."""

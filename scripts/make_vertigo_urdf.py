@@ -2,11 +2,11 @@
 
 Layout (matches the real robot as described on 2026-11-22):
   * flat chassis with four FREE-ROLLING wheels (no drive motors, no steering)
-  * two identical propeller units on top (front and rear), each on ONE continuous (360 deg) tilt joint whose
+  * two identical propeller units on top (front and rear), each on ONE tilt joint (servo, 300 deg range) whose
     axis runs side-to-side (body Y):
 
-        base_link --(front_tilt, about body Y, continuous)--> front_prop
-        base_link --(rear_tilt,  about body Y, continuous)--> rear_prop
+        base_link --(front_tilt, about body Y, +/-150 deg)--> front_prop
+        base_link --(rear_tilt,  about body Y, +/-150 deg)--> rear_prop
 
   * the propellers are flipped so they blow air AWAY from the robot: at zero tilt the airflow goes up (+Z of the
     prop link) and the thrust force pushes the robot DOWN into the surface it is on.
@@ -19,6 +19,9 @@ Edit the PARAMETERS block to match the real robot, then regenerate (see WALKTHRO
     uv run --extra importers python ../IsaacLab/scripts/tools/convert_urdf.py \
         src/vertigo_rl/assets/data/vertigo/vertigo.urdf src/vertigo_rl/assets/data/vertigo/usd
 
+(With a plain Isaac Sim venv instead of uv: `python scripts/make_vertigo_urdf.py` and
+`python ~/IsaacLab/scripts/tools/convert_urdf.py <same two paths>`.)
+
 Units: metres, kilograms, radians.
 """
 
@@ -27,21 +30,34 @@ from __future__ import annotations
 from pathlib import Path
 
 # ---------------------------------------------------------------- PARAMETERS
-CHASSIS_SIZE = (0.36, 0.30, 0.06)  # length (x), width (y), thickness (z)
-CHASSIS_MASS = 1.55  # incl. battery and electronics; total robot mass = 2.00 kg
+# Measured on the real robot (2026-12-07); positions from the CAD assembly "Full_Assembly (CF chassis).step".
+# Body frame: origin at the chassis centre (CAD (-66.6, 5.8, 47) mm), x forward (CAD +Y), z up.
+TOTAL_MASS = 2.63  # [kg] whole robot, measured
+PITCH_INERTIA = 0.0657  # [kg m^2] whole robot about the CoM, axis = body Y (the flip-onto-the-wall axis), measured
 
-WHEEL_RADIUS = 0.06
-WHEEL_MASS = 0.06
-WHEEL_X = 0.15  # +/- along body x (front/rear axle)
-WHEEL_Y = 0.18  # +/- along body y (left/right)
+CHASSIS_SIZE = (0.568, 0.362, 0.03)  # length 22 3/8 in, width 14 1/4 in, CF frame + extrusions ~30 mm thick (CAD)
 
-PROP_X = 0.11  # +/- along body x (front/rear propeller unit)
-PROP_Z = 0.07  # height of the tilt axis above chassis centre
-PROP_RADIUS = 0.09  # propeller disc (visual + collision)
-PROP_UNIT_MASS = 0.105  # motor + prop + tilt hardware that rotates with the prop
+WHEEL_RADIUS = 0.1003  # 7.9 in diameter
+WHEEL_MASS = 0.112  # wheel + mount, measured
+WHEEL_X = 0.240  # +/- along body x (front/rear axle), CAD
+WHEEL_Y = 0.216  # +/- along body y (left/right), CAD (wheels sit outboard of the frame)
+WHEEL_Z = -0.055  # wheel centres are below the chassis centre, CAD
 
-TILT_EFFORT = 5.0  # N*m tilt-servo torque limit
-TILT_VELOCITY = 8.0  # rad/s tilt-servo speed limit (~460 deg/s) -- MEASURE THIS
+PROP_X = 0.183  # +/- along body x (front/rear tilt axis = motor centre), CAD
+PROP_Z = 0.046  # height of the tilt axis above the chassis centre, CAD
+PROP_RADIUS = 0.1334  # 10.5 x 5 propeller
+PROP_UNIT_MASS = 0.121 + 0.026  # motor + propeller (the parts that tilt), measured
+
+# goBILDA 2000-0025-0002 (25-2, Torque) dual-mode servo at 7.4 V, datasheet
+TILT_EFFORT = 2.47  # [N m] stall torque, 25.2 kg cm
+TILT_VELOCITY = 6.28  # [rad/s] no-load speed, 60 RPM
+TILT_LIMIT = 2.618  # [rad] +/-150 deg: the servo's 300 deg range. Servo centre = prop disc parallel to the
+# chassis, air blowing away from it (thrust pushes the robot into the surface). Covers every direction that pushes
+# into the wall (+/-90 deg) with 60 deg to spare each side; only "pull straight off the surface" is out of reach.
+
+# battery (0.629 kg, at the CoM) and the two ESCs (symmetric about the middle) are part of the chassis.
+# Wheel mounts in the CAD are lighter than the real ones: masses come from the real robot, positions from CAD.
+CHASSIS_MASS = TOTAL_MASS - 4 * WHEEL_MASS - 2 * PROP_UNIT_MASS
 # ---------------------------------------------------------------------------
 
 OUT = Path(__file__).resolve().parents[1] / "src/vertigo_rl/assets/data/vertigo/vertigo.urdf"
@@ -61,6 +77,26 @@ def cyl_inertia(m, r, h):
     return (ixx, ixx, m * r * r / 2)
 
 
+def chassis_inertia():
+    """Chassis inertia (about its centre) such that the WHOLE robot's pitch inertia about the CoM = PITCH_INERTIA.
+
+    Wheels and prop units are treated as point masses (plus their own small inertia) at their mount points; the
+    chassis gets whatever is left. Everything is taken about the whole robot's CoM (wheels below and props above the
+    chassis shift it slightly off the chassis centre). Its roll/yaw inertia is the box value scaled by the same factor, so the chassis
+    keeps a box-like shape of mass distribution (e.g. a heavy battery at the centre lowers all three equally).
+    """
+    lx, ly, lz = CHASSIS_SIZE
+    zc = (4 * WHEEL_MASS * WHEEL_Z + 2 * PROP_UNIT_MASS * PROP_Z) / TOTAL_MASS  # CoM height vs chassis centre
+    wheel_iyy = sphere_inertia(WHEEL_MASS, WHEEL_RADIUS)[1] + WHEEL_MASS * (WHEEL_X**2 + (WHEEL_Z - zc) ** 2)
+    prop_iyy = cyl_inertia(PROP_UNIT_MASS, 0.03, 0.04)[1] + PROP_UNIT_MASS * (PROP_X**2 + (PROP_Z - zc) ** 2)
+    rest = 4 * wheel_iyy + 2 * prop_iyy + CHASSIS_MASS * zc**2
+    box = box_inertia(CHASSIS_MASS, lx, ly, lz)
+    scale = (PITCH_INERTIA - rest) / box[1]
+    if scale <= 0:
+        raise ValueError(f"wheels + props alone give pitch inertia {rest:.4f} > PITCH_INERTIA {PITCH_INERTIA}")
+    return tuple(scale * i for i in box), scale
+
+
 def inertial(m, inertia):
     ixx, iyy, izz = inertia
     return (
@@ -78,7 +114,7 @@ def build() -> str:
     s = ['<?xml version="1.0"?>\n<robot name="vertigo">\n']
 
     s.append('  <link name="base_link">\n')
-    s.append(inertial(CHASSIS_MASS, box_inertia(CHASSIS_MASS, lx, ly, lz)))
+    s.append(inertial(CHASSIS_MASS, chassis_inertia()[0]))
     s.append(f'    <visual><geometry><box size="{lx} {ly} {lz}"/></geometry>\n')
     s.append(material("chassis", "0.15 0.35 0.75 1") + "    </visual>\n")
     s.append(f'    <collision><geometry><box size="{lx} {ly} {lz}"/></geometry></collision>\n')
@@ -94,7 +130,7 @@ def build() -> str:
         s.append("  </link>\n")
         s.append(f'  <joint name="wheel_{name}" type="continuous">\n')
         s.append(f'    <parent link="base_link"/><child link="wheel_{name}"/>\n')
-        s.append(f'    <origin xyz="{sx * WHEEL_X} {sy * WHEEL_Y} 0"/><axis xyz="0 1 0"/>\n')
+        s.append(f'    <origin xyz="{sx * WHEEL_X} {sy * WHEEL_Y} {WHEEL_Z}"/><axis xyz="0 1 0"/>\n')
         s.append('    <limit effort="0.0" velocity="100.0"/>\n  </joint>\n')
 
     for unit, sx in (("front", 1), ("rear", -1)):
@@ -109,10 +145,13 @@ def build() -> str:
         # red stick = direction the AIR is blown (+Z); the force on the robot is the opposite way
         s.append('    <visual><origin xyz="0 0 0.05"/><geometry><cylinder radius="0.006" length="0.10"/></geometry>\n')
         s.append(material("airflow", "1 0 0 1") + "    </visual>\n  </link>\n")
-        s.append(f'  <joint name="{unit}_tilt" type="continuous">\n')
+        s.append(f'  <joint name="{unit}_tilt" type="revolute">\n')
         s.append(f'    <parent link="base_link"/><child link="{unit}_prop"/>\n')
         s.append(f'    <origin xyz="{sx * PROP_X} 0 {PROP_Z}"/><axis xyz="0 1 0"/>\n')
-        s.append(f'    <limit effort="{TILT_EFFORT}" velocity="{TILT_VELOCITY}"/>\n  </joint>\n')
+        s.append(
+            f'    <limit lower="{-TILT_LIMIT}" upper="{TILT_LIMIT}" effort="{TILT_EFFORT}" velocity="{TILT_VELOCITY}"/>\n'
+            "  </joint>\n"
+        )
 
     s.append("</robot>\n")
     return "".join(s)
@@ -122,4 +161,6 @@ if __name__ == "__main__":
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(build())
     total = CHASSIS_MASS + 4 * WHEEL_MASS + 2 * PROP_UNIT_MASS
+    (ixx, iyy, izz), scale = chassis_inertia()
     print(f"Wrote {OUT}  (total mass {total:.3f} kg, weight {total * 9.81:.2f} N)")
+    print(f"  chassis {CHASSIS_MASS:.3f} kg, inertia ({ixx:.4f}, {iyy:.4f}, {izz:.4f}) kg m^2 = {scale:.2f} x solid box")
