@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from isaaclab.envs import DirectRLEnv
-from isaaclab.utils.math import quat_apply, quat_apply_inverse, quat_from_euler_xyz, sample_uniform, wrap_to_pi
+from isaaclab.utils.math import quat_apply, quat_apply_inverse, quat_from_euler_xyz, sample_uniform
 
 if TYPE_CHECKING:
     from .env_cfg import WallClimbEnvCfg
@@ -27,16 +27,17 @@ GRAVITY = 9.81
 
 
 def actor_frame_dim(cfg: WallClimbEnvCfg) -> int:
-    """gyro 3 + gravity 3 + IR 2 + command 1 + tilt command sin/cos 4 + last action 4 (+ accel 3) (+ encoders 4)."""
-    return 17 + 3 * cfg.use_accelerometer + 4 * cfg.use_wheel_encoders
+    """gyro 3 + gravity 3 + command 1 + tilt command sin/cos 4 + last action 4 (+ accel 3) (+ encoders 4)."""
+    return 15 + 3 * cfg.use_accelerometer + 4 * cfg.use_wheel_encoders
 
 
 class WallClimbEnv(DirectRLEnv):
-    """Drive to a wall, flip onto it, climb, and hold when commanded, using two 360-degree tilting propellers.
+    """Drive to a wall, flip onto it, climb, and hold when commanded, using two tilting propellers.
 
     Action (4, each in [-1, 1]): the force each propeller should put on the robot, in the body x-z plane
         [front_fx, front_fz, rear_fx, rear_fz]
-    -> tilt target = direction (servo turns the short way round), thrust = |vector| * thrust_max (one-way only).
+    -> tilt target = direction, clamped to the servo range (+/- tilt_limit around "push into the surface"; pushing
+    straight away from the surface is out of reach), thrust = |vector| * thrust_max (one-way only).
 
     Thrust is applied along each propeller link's local -Z axis (the props blow air along +Z, away from the robot).
     """
@@ -72,8 +73,6 @@ class WallClimbEnv(DirectRLEnv):
         self._spin_dir = torch.tensor([1.0, -1.0], device=dev)  # counter-rotating props
         self._thrust_alpha = min(1.0, self.physics_dt / self.cfg.thrust_time_constant)
 
-        self._ir_pos_b = torch.tensor(self.cfg.ir_positions, device=dev)  # (2, 3)
-        self.ir_dist = torch.full((n, 2), self.cfg.ir_range[1], device=dev)
         self._obs_history = torch.zeros(n, self.cfg.history_length, actor_frame_dim(self.cfg), device=dev)
         self._prev_lin_vel_w = torch.zeros(n, 3, device=dev)
         self._history_needs_fill = torch.ones(n, dtype=torch.bool, device=dev)
@@ -111,8 +110,8 @@ class WallClimbEnv(DirectRLEnv):
         mag = torch.linalg.norm(vec, dim=-1).clamp(max=1.0)
         # the force on the robot points along -prop_z = -(sin t, cos t) in body (x, z)  =>  t = atan2(-fx, -fz)
         desired = torch.atan2(-vec[..., 0], -vec[..., 1])
-        current = self.robot.data.joint_pos.torch[:, self._tilt_ids]
-        target = current + wrap_to_pi(desired - current)  # shortest way round
+        # the servo cannot turn all the way round: directions in the dead zone go to the nearest end of the range
+        target = desired.clamp(-self.cfg.tilt_limit, self.cfg.tilt_limit)
         steer = mag > self.cfg.min_thrust_for_tilt
         self.tilt_target.copy_(torch.where(steer, target, self.tilt_target))
         self._thrust_cmd = mag * self.cfg.thrust_max
@@ -128,27 +127,6 @@ class WallClimbEnv(DirectRLEnv):
 
     # ---------------------------------------------------------------- sensing
 
-    def _update_ir(self) -> None:
-        """Ray-cast the two forward IR sensors against the floor (z = 0) and the wall face (x = wall_x)."""
-        data = self.robot.data
-        quat = data.root_quat_w.torch.unsqueeze(1).expand(-1, 2, -1)
-        origin = data.root_pos_w.torch.unsqueeze(1) - self.scene.env_origins.unsqueeze(1)
-        origin = origin + quat_apply(quat, self._ir_pos_b.expand(self.num_envs, -1, -1))
-        fwd = torch.zeros_like(origin)
-        fwd[..., 0] = 1.0
-        ray = quat_apply(quat, fwd)
-        lo, hi = self.cfg.ir_range
-        far = torch.full_like(origin[..., 0], 1e3)
-        # wall
-        t_wall = (self.cfg.wall_x - origin[..., 0]) / torch.where(ray[..., 0].abs() > 1e-6, ray[..., 0], far)
-        hit = origin + t_wall.unsqueeze(-1) * ray
-        wall_ok = (t_wall > 0) & (hit[..., 2] > 0) & (hit[..., 2] < 3.0) & (hit[..., 1].abs() < 1.0)
-        # floor
-        t_floor = -origin[..., 2] / torch.where(ray[..., 2] < -1e-6, ray[..., 2], -far)
-        floor_ok = t_floor > 0
-        dist = torch.minimum(torch.where(wall_ok, t_wall, far), torch.where(floor_ok, t_floor, far))
-        self.ir_dist.copy_(dist.clamp(lo, hi))
-
     def _update_contacts(self) -> None:
         wheel_pos = self.robot.data.body_pos_w.torch[:, self._wheel_body_ids] - self.scene.env_origins.unsqueeze(1)
         r, tol = self.cfg.wheel_radius, self.cfg.contact_tolerance
@@ -159,16 +137,13 @@ class WallClimbEnv(DirectRLEnv):
 
     def _get_observations(self) -> dict:
         data = self.robot.data
-        self._update_ir()
         gyro = data.root_ang_vel_b.torch + self.cfg.gyro_noise_std * torch.randn(self.num_envs, 3, device=self.device)
         gravity = data.projected_gravity_b.torch + self.cfg.gravity_noise_std * torch.randn(
             self.num_envs, 3, device=self.device
         )
-        ir = self.ir_dist + self.cfg.ir_noise_std * torch.randn_like(self.ir_dist)
         parts = [
             gyro,  # 3  IMU gyro
             gravity,  # 3  IMU attitude estimate (which way is down, in the robot frame)
-            ir,  # 2  front IR distances
             self.command.unsqueeze(-1),  # 1  0 = climb, 1 = hold
             torch.sin(self.tilt_target),  # 2  where the robot told the props to point
             torch.cos(self.tilt_target),  # 2
@@ -213,7 +188,6 @@ class WallClimbEnv(DirectRLEnv):
                 self.wheels_on_floor.float(),  # 4
                 self.wheels_on_wall.float(),  # 4
                 self.actions,  # 4
-                self.ir_dist,  # 2
             ),
             dim=-1,
         )
@@ -333,7 +307,7 @@ class WallClimbEnv(DirectRLEnv):
 
         pos = torch.zeros(n, 3, device=dev)
         pos[:, 1] = sample_uniform(-0.3, 0.3, (n,), dev)
-        contact_gap = self.cfg.wheel_radius + 0.002
+        contact_gap = self.cfg.ride_height + 0.002  # body origin to the surface, wheels just touching
         floor_dist = sample_uniform(*self.cfg.floor_start_distance, (n,), dev)
         wall_height = sample_uniform(*self.cfg.wall_start_height, (n,), dev)
         pos[:, 0] = torch.where(on_wall, self.cfg.wall_x - contact_gap, self.cfg.wall_x - floor_dist)

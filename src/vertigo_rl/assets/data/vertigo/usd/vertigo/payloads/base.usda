@@ -4,7 +4,7 @@
         string creator = "URDF USD Converter v0.3.2"
     }
     defaultPrim = "vertigo"
-    doc = """Generated from Composed Stage of root layer /home/pswarup/.config/Claude/scratch-workspaces/50c10912-6f52-4661-a1f5-d6d6ad168776/87c5b2e9-4000-4c2b-acd6-69f89607d862/scratch-2026-11-22-1364af/vertigo_rl/src/vertigo_rl/assets/data/vertigo/usd/vertigo/.asset-transformer-90xxqil_/payloads/base.usd
+    doc = """Generated from Composed Stage of root layer /home/trevor/Documents/CompRobo/RL-wall-street/src/vertigo_rl/assets/data/vertigo/usd/vertigo/.asset-transformer-srhdm_6h/payloads/base.usd
 """
     endTimeCode = 1000000
     kilogramsPerUnit = 1
@@ -24,7 +24,7 @@ def Xform "vertigo" (
     kind = "component"
 )
 {
-    float3[] extentsHint = [(-0.21, -0.24, -0.06), (0.21, 0.24, 0.17), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (-0.21, -0.24, -0.06), (0.21, 0.24, 0.08)]
+    float3[] extentsHint = [(-0.3403, -0.3163, -0.1553), (0.3403, 0.3163, 0.146), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (-0.3403, -0.3163, -0.1553), (0.3403, 0.3163, 0.055999998)]
     custom rel isaac:physics:robotJoints
     custom rel isaac:physics:robotLinks
     custom token isaac:robotType = "Default"
@@ -81,7 +81,7 @@ def Xform "vertigo" (
                 rel material:binding = </vertigo/Materials/chassis>
                 double size = 1
                 quatf xformOp:orient = (1, 0, 0, 0)
-                float3 xformOp:scale = (0.36, 0.3, 0.06)
+                float3 xformOp:scale = (0.568, 0.362, 0.03)
                 double3 xformOp:translate = (0, 0, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
             }
@@ -92,16 +92,16 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (0.15, 0.18, 0)
+                double3 xformOp:translate = (0.24, 0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Sphere "sphere" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -116,9 +116,9 @@ def Xform "vertigo" (
                     }
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     uniform token purpose = "guide"
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -132,16 +132,16 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (0.15, -0.18, 0)
+                double3 xformOp:translate = (0.24, -0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Sphere "sphere" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -156,9 +156,9 @@ def Xform "vertigo" (
                     }
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     uniform token purpose = "guide"
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -172,16 +172,16 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (-0.15, 0.18, 0)
+                double3 xformOp:translate = (-0.24, 0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Sphere "sphere" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -196,9 +196,9 @@ def Xform "vertigo" (
                     }
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     uniform token purpose = "guide"
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -212,16 +212,16 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (-0.15, -0.18, 0)
+                double3 xformOp:translate = (-0.24, -0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Sphere "sphere" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -236,9 +236,9 @@ def Xform "vertigo" (
                     }
                 )
                 {
-                    float3[] extent = [(-0.06, -0.06, -0.06), (0.06, 0.06, 0.06)]
+                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
                     uniform token purpose = "guide"
-                    double radius = 0.06
+                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -252,7 +252,7 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (0.11, 0, 0.07)
+                double3 xformOp:translate = (0.183, 0, 0.046)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Cylinder "cylinder" (
@@ -260,10 +260,10 @@ def Xform "vertigo" (
                 )
                 {
                     uniform token axis = "Z"
-                    float3[] extent = [(-0.09, -0.09, -0.0025), (0.09, 0.09, 0.0025)]
+                    float3[] extent = [(-0.1334, -0.1334, -0.0025), (0.1334, 0.1334, 0.0025)]
                     double height = 0.005
                     rel material:binding = </vertigo/Materials/front_prop>
-                    double radius = 0.09
+                    double radius = 0.1334
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -298,10 +298,10 @@ def Xform "vertigo" (
                 )
                 {
                     uniform token axis = "Z"
-                    float3[] extent = [(-0.09, -0.09, -0.01), (0.09, 0.09, 0.01)]
+                    float3[] extent = [(-0.1334, -0.1334, -0.01), (0.1334, 0.1334, 0.01)]
                     double height = 0.02
                     uniform token purpose = "guide"
-                    double radius = 0.09
+                    double radius = 0.1334
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -315,7 +315,7 @@ def Xform "vertigo" (
             {
                 quatf xformOp:orient = (1, 0, 0, 0)
                 float3 xformOp:scale = (1, 1, 1)
-                double3 xformOp:translate = (-0.11, 0, 0.07)
+                double3 xformOp:translate = (-0.183, 0, 0.046)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
                 def Cylinder "cylinder" (
@@ -323,10 +323,10 @@ def Xform "vertigo" (
                 )
                 {
                     uniform token axis = "Z"
-                    float3[] extent = [(-0.09, -0.09, -0.0025), (0.09, 0.09, 0.0025)]
+                    float3[] extent = [(-0.1334, -0.1334, -0.0025), (0.1334, 0.1334, 0.0025)]
                     double height = 0.005
                     rel material:binding = </vertigo/Materials/rear_prop>
-                    double radius = 0.09
+                    double radius = 0.1334
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -361,10 +361,10 @@ def Xform "vertigo" (
                 )
                 {
                     uniform token axis = "Z"
-                    float3[] extent = [(-0.09, -0.09, -0.01), (0.09, 0.09, 0.01)]
+                    float3[] extent = [(-0.1334, -0.1334, -0.01), (0.1334, 0.1334, 0.01)]
                     double height = 0.02
                     uniform token purpose = "guide"
-                    double radius = 0.09
+                    double radius = 0.1334
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
@@ -384,7 +384,7 @@ def Xform "vertigo" (
                 uniform token purpose = "guide"
                 double size = 1
                 quatf xformOp:orient = (1, 0, 0, 0)
-                float3 xformOp:scale = (0.36, 0.3, 0.06)
+                float3 xformOp:scale = (0.568, 0.362, 0.03)
                 double3 xformOp:translate = (0, 0, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
             }
