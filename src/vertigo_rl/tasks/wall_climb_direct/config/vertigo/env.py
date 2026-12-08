@@ -16,6 +16,8 @@ import torch
 from isaaclab.envs import DirectRLEnv
 from isaaclab.utils.math import quat_apply, quat_apply_inverse, quat_from_euler_xyz, sample_uniform
 
+from vertigo_rl.propulsion import PropellerModel
+
 if TYPE_CHECKING:
     from .env_cfg import WallClimbEnvCfg
 
@@ -50,14 +52,14 @@ class WallClimbEnv(DirectRLEnv):
         super().__init__(cfg, render_mode, **kwargs)
 
         self.robot = self.scene["robot"]
-        tilt_ids, _ = self.robot.find_joints(self.cfg.tilt_joint_names, preserve_order=True)
         wheel_body_ids, _ = self.robot.find_bodies(self.cfg.wheel_body_names, preserve_order=True)
         wheel_joint_ids, _ = self.robot.find_joints(self.cfg.wheel_joint_names, preserve_order=True)
         self._wheel_joint_ids = torch.tensor(wheel_joint_ids, device=self.device)
-        prop_ids, _ = self.robot.find_bodies(self.cfg.prop_body_names, preserve_order=True)
-        self._tilt_ids = torch.tensor(tilt_ids, device=self.device)
         self._wheel_body_ids = torch.tensor(wheel_body_ids, device=self.device)
-        self._prop_ids = torch.tensor(prop_ids, device=self.device)
+        # front-wheel steering is locked straight in this task
+        steer_ids, _ = self.robot.find_joints(self.cfg.steer_joint_names, preserve_order=True)
+        self._steer_ids = torch.tensor(steer_ids, device=self.device)
+        self._steer_zero = torch.zeros(self.num_envs, len(steer_ids), device=self.device)
         self._weight = float(self.robot.data.body_mass.torch[0].sum()) * GRAVITY  # [N]
         self._unit_z = torch.tensor([0.0, 0.0, 1.0], device=self.device).expand(self.num_envs, 3)
         self._prop_strike = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
@@ -65,13 +67,10 @@ class WallClimbEnv(DirectRLEnv):
         n, dev = self.num_envs, self.device
         self.actions = torch.zeros(n, self.cfg.action_space, device=dev)
         self.prev_actions = torch.zeros_like(self.actions)
-        self.tilt_target = torch.zeros(n, 2, device=dev)
-        self._thrust_cmd = torch.zeros(n, 2, device=dev)
-        self.thrust = torch.zeros(n, 2, device=dev)  # actual (lagged) thrust [N]
-        self._forces = torch.zeros(n, 2, 3, device=dev)
-        self._torques = torch.zeros(n, 2, 3, device=dev)
-        self._spin_dir = torch.tensor([1.0, -1.0], device=dev)  # counter-rotating props
-        self._thrust_alpha = min(1.0, self.physics_dt / self.cfg.thrust_time_constant)
+        self.props = PropellerModel(self.robot, self.cfg, n, self.physics_dt, dev)
+        self._tilt_ids = self.props.tilt_ids
+        self.tilt_target = self.props.tilt_target  # same tensors: in-place writes below go to the model
+        self.thrust = self.props.thrust  # actual (lagged) thrust [N]
 
         self._obs_history = torch.zeros(n, self.cfg.history_length, actor_frame_dim(self.cfg), device=dev)
         self._prev_lin_vel_w = torch.zeros(n, 3, device=dev)
@@ -106,24 +105,12 @@ class WallClimbEnv(DirectRLEnv):
     def _pre_physics_step(self, actions: torch.Tensor) -> None:
         self.prev_actions.copy_(self.actions)
         self.actions.copy_(actions.clamp(-1.0, 1.0))
-        vec = self.actions.view(-1, 2, 2)  # (N, prop, [fx, fz])
-        mag = torch.linalg.norm(vec, dim=-1).clamp(max=1.0)
-        # the force on the robot points along -prop_z = -(sin t, cos t) in body (x, z)  =>  t = atan2(-fx, -fz)
-        desired = torch.atan2(-vec[..., 0], -vec[..., 1])
-        # the servo cannot turn all the way round: directions in the dead zone go to the nearest end of the range
-        target = desired.clamp(-self.cfg.tilt_limit, self.cfg.tilt_limit)
-        steer = mag > self.cfg.min_thrust_for_tilt
-        self.tilt_target.copy_(torch.where(steer, target, self.tilt_target))
-        self._thrust_cmd = mag * self.cfg.thrust_max
+        self.props.set_command(self.actions)
 
     def _apply_action(self) -> None:
-        self.robot.actuators.target_command.set_position_index(value=self.tilt_target, joint_ids=self._tilt_ids)
-        self.thrust += self._thrust_alpha * (self._thrust_cmd - self.thrust)
-        self._forces[..., 2] = -self.thrust
-        self._torques[..., 2] = self.cfg.prop_torque_coeff * self.thrust * self._spin_dir
-        self.robot.permanent_wrench_composer.set_forces_and_torques_index(
-            forces=self._forces, torques=self._torques, body_ids=self._prop_ids, is_global=False
-        )
+        self.props.apply()
+        if len(self._steer_ids):
+            self.robot.actuators.target_command.set_position_index(value=self._steer_zero, joint_ids=self._steer_ids)
 
     # ---------------------------------------------------------------- sensing
 

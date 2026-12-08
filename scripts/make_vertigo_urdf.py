@@ -1,7 +1,9 @@
 """Generate a parametric URDF for the Vertigo-style wall-climbing robot.
 
-Layout (matches the real robot as described on 2026-11-22):
-  * flat chassis with four FREE-ROLLING wheels (no drive motors, no steering)
+Layout (matches the real robot as described on 2026-11-22, front steering added 2026-12-07):
+  * flat chassis with four FREE-ROLLING wheels (no drive motors); the two FRONT wheels steer together:
+
+        base_link --(steer_fl / steer_fr, about body Z, +/-35 deg)--> steer link --(wheel_*, about Y)--> wheel
   * two identical propeller units on top (front and rear), each on ONE tilt joint (servo, 300 deg range) whose
     axis runs side-to-side (body Y):
 
@@ -47,6 +49,13 @@ PROP_X = 0.183  # +/- along body x (front/rear tilt axis = motor centre), CAD
 PROP_Z = 0.046  # height of the tilt axis above the chassis centre, CAD
 PROP_RADIUS = 0.1334  # 10.5 x 5 propeller
 PROP_UNIT_MASS = 0.121 + 0.026  # motor + propeller (the parts that tilt), measured
+
+# front-wheel steering (separate subsystem, not yet in the CAD). PLACEHOLDER geometry: vertical steering axis
+# through the wheel centre; the steering hardware is assumed to be inside the measured wheel+mount mass.
+STEER_LIMIT = 0.6109  # [rad] +/-35 deg
+STEER_EFFORT = 10.0  # [N m] "enough power" (servo not chosen yet)
+STEER_VELOCITY = 6.0  # [rad/s] PLACEHOLDER
+STEER_LINK_MASS = 0.01  # [kg] tiny knuckle body (needed by the physics engine), taken out of the wheel mass
 
 # goBILDA 2000-0025-0002 (25-2, Torque) dual-mode servo at 7.4 V, datasheet
 TILT_EFFORT = 2.47  # [N m] stall torque, 25.2 kg cm
@@ -121,16 +130,31 @@ def build() -> str:
     s.append("  </link>\n")
 
     for name, sx, sy in (("fl", 1, 1), ("fr", 1, -1), ("rl", -1, 1), ("rr", -1, -1)):
+        steered = sx > 0
+        wheel_mass = WHEEL_MASS - STEER_LINK_MASS if steered else WHEEL_MASS
+        wheel_parent, wheel_origin = "base_link", f"{sx * WHEEL_X} {sy * WHEEL_Y} {WHEEL_Z}"
+        if steered:
+            s.append(f'  <link name="steer_{name}">\n')
+            s.append(inertial(STEER_LINK_MASS, sphere_inertia(STEER_LINK_MASS, 0.02)))
+            s.append("  </link>\n")
+            s.append(f'  <joint name="steer_{name}" type="revolute">\n')
+            s.append(f'    <parent link="base_link"/><child link="steer_{name}"/>\n')
+            s.append(f'    <origin xyz="{wheel_origin}"/><axis xyz="0 0 1"/>\n')
+            s.append(
+                f'    <limit lower="{-STEER_LIMIT}" upper="{STEER_LIMIT}" effort="{STEER_EFFORT}" '
+                f'velocity="{STEER_VELOCITY}"/>\n  </joint>\n'
+            )
+            wheel_parent, wheel_origin = f"steer_{name}", "0 0 0"
         s.append(f'  <link name="wheel_{name}">\n')
-        s.append(inertial(WHEEL_MASS, sphere_inertia(WHEEL_MASS, WHEEL_RADIUS)))
+        s.append(inertial(wheel_mass, sphere_inertia(wheel_mass, WHEEL_RADIUS)))
         s.append(f'    <visual><geometry><sphere radius="{WHEEL_RADIUS}"/></geometry>\n')
         s.append(material("tire", "0.1 0.1 0.1 1") + "    </visual>\n")
         # spheres roll cleanly on both the floor and the wall and have no orientation issues
         s.append(f'    <collision><geometry><sphere radius="{WHEEL_RADIUS}"/></geometry></collision>\n')
         s.append("  </link>\n")
         s.append(f'  <joint name="wheel_{name}" type="continuous">\n')
-        s.append(f'    <parent link="base_link"/><child link="wheel_{name}"/>\n')
-        s.append(f'    <origin xyz="{sx * WHEEL_X} {sy * WHEEL_Y} {WHEEL_Z}"/><axis xyz="0 1 0"/>\n')
+        s.append(f'    <parent link="{wheel_parent}"/><child link="wheel_{name}"/>\n')
+        s.append(f'    <origin xyz="{wheel_origin}"/><axis xyz="0 1 0"/>\n')
         s.append('    <limit effort="0.0" velocity="100.0"/>\n  </joint>\n')
 
     for unit, sx in (("front", 1), ("rear", -1)):

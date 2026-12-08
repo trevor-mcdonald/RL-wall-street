@@ -20,13 +20,13 @@ over "vertigo" (
 
     over "Physics"
     {
-        over "wheel_fl" (
+        over "steer_fl" (
             prepend apiSchemas = ["IsaacJointAPI"]
         )
         {
         }
 
-        over "wheel_fr" (
+        over "steer_fr" (
             prepend apiSchemas = ["IsaacJointAPI"]
         )
         {
@@ -55,6 +55,18 @@ over "vertigo" (
         )
         {
         }
+
+        over "wheel_fl" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
+
+        over "wheel_fr" (
+            prepend apiSchemas = ["IsaacJointAPI"]
+        )
+        {
+        }
     }
 
     over "Geometry"
@@ -63,16 +75,26 @@ over "vertigo" (
             prepend apiSchemas = ["IsaacLinkAPI"]
         )
         {
-            over "wheel_fl" (
+            over "steer_fl" (
                 prepend apiSchemas = ["IsaacLinkAPI"]
             )
             {
+                over "wheel_fl" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
             }
 
-            over "wheel_fr" (
+            over "steer_fr" (
                 prepend apiSchemas = ["IsaacLinkAPI"]
             )
             {
+                over "wheel_fr" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
+                )
+                {
+                }
             }
 
             over "wheel_rl" (

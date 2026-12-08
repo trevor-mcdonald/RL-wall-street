@@ -26,37 +26,59 @@ over "vertigo"
             float physics:mass = 1.888
             quatf physics:principalAxes = (1, 0, 0, 0)
 
-            over "wheel_fl" (
+            over "steer_fl" (
                 prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
             )
             {
-                double[] newton:inertia = [0.000450692, 0.000450692, 0.000450692, 0, 0, 0]
+                double[] newton:inertia = [0.0000016, 0.0000016, 0.0000016, 0, 0, 0]
                 point3f physics:centerOfMass = (0, 0, 0)
-                float3 physics:diagonalInertia = (0.000450692, 0.000450692, 0.000450692)
-                float physics:mass = 0.112
+                float3 physics:diagonalInertia = (0.0000016, 0.0000016, 0.0000016)
+                float physics:mass = 0.01
                 quatf physics:principalAxes = (1, 0, 0, 0)
 
-                over "sphere_1" (
-                    prepend apiSchemas = ["NewtonCollisionAPI"]
+                over "wheel_fl" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
                 )
                 {
+                    double[] newton:inertia = [0.000410452, 0.000410452, 0.000410452, 0, 0, 0]
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0.000410452, 0.000410452, 0.000410452)
+                    float physics:mass = 0.102
+                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                    over "sphere_1" (
+                        prepend apiSchemas = ["NewtonCollisionAPI"]
+                    )
+                    {
+                    }
                 }
             }
 
-            over "wheel_fr" (
+            over "steer_fr" (
                 prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
             )
             {
-                double[] newton:inertia = [0.000450692, 0.000450692, 0.000450692, 0, 0, 0]
+                double[] newton:inertia = [0.0000016, 0.0000016, 0.0000016, 0, 0, 0]
                 point3f physics:centerOfMass = (0, 0, 0)
-                float3 physics:diagonalInertia = (0.000450692, 0.000450692, 0.000450692)
-                float physics:mass = 0.112
+                float3 physics:diagonalInertia = (0.0000016, 0.0000016, 0.0000016)
+                float physics:mass = 0.01
                 quatf physics:principalAxes = (1, 0, 0, 0)
 
-                over "sphere_1" (
-                    prepend apiSchemas = ["NewtonCollisionAPI"]
+                over "wheel_fr" (
+                    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "NewtonMassAPI"]
                 )
                 {
+                    double[] newton:inertia = [0.000410452, 0.000410452, 0.000410452, 0, 0, 0]
+                    point3f physics:centerOfMass = (0, 0, 0)
+                    float3 physics:diagonalInertia = (0.000410452, 0.000410452, 0.000410452)
+                    float physics:mass = 0.102
+                    quatf physics:principalAxes = (1, 0, 0, 0)
+
+                    over "sphere_1" (
+                        prepend apiSchemas = ["NewtonCollisionAPI"]
+                    )
+                    {
+                    }
                 }
             }
 
@@ -138,6 +160,29 @@ over "vertigo"
 
     over "Physics"
     {
+        def PhysicsRevoluteJoint "steer_fl" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 10
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 343.7747
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </vertigo/Geometry/base_link>
+            custom rel physics:body1
+            append rel physics:body1 = </vertigo/Geometry/base_link/steer_fl>
+            point3f physics:localPos0 = (0.24, 0.216, -0.055)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -35.00199
+            float physics:upperLimit = 35.00199
+            custom float urdf:limit:effort = 10
+        }
+
         def PhysicsRevoluteJoint "wheel_fl" (
             prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
         )
@@ -148,14 +193,37 @@ over "vertigo"
             float newton:velocityLimit = 5729.578
             uniform token physics:axis = "Y"
             custom rel physics:body0
-            append rel physics:body0 = </vertigo/Geometry/base_link>
+            append rel physics:body0 = </vertigo/Geometry/base_link/steer_fl>
             custom rel physics:body1
-            append rel physics:body1 = </vertigo/Geometry/base_link/wheel_fl>
-            point3f physics:localPos0 = (0.24, 0.216, -0.055)
+            append rel physics:body1 = </vertigo/Geometry/base_link/steer_fl/wheel_fl>
+            point3f physics:localPos0 = (0, 0, 0)
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)
             custom float urdf:limit:effort = 0
+        }
+
+        def PhysicsRevoluteJoint "steer_fr" (
+            prepend apiSchemas = ["NewtonJointAPI", "PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+        )
+        {
+            float drive:angular:physics:damping = 0.017453292
+            float drive:angular:physics:maxForce = 10
+            float drive:angular:physics:stiffness = 1.7453293
+            uniform token drive:angular:physics:type = "force"
+            float newton:velocityLimit = 343.7747
+            uniform token physics:axis = "Z"
+            custom rel physics:body0
+            append rel physics:body0 = </vertigo/Geometry/base_link>
+            custom rel physics:body1
+            append rel physics:body1 = </vertigo/Geometry/base_link/steer_fr>
+            point3f physics:localPos0 = (0.24, -0.216, -0.055)
+            point3f physics:localPos1 = (0, 0, 0)
+            quatf physics:localRot0 = (1, 0, 0, 0)
+            quatf physics:localRot1 = (1, 0, 0, 0)
+            float physics:lowerLimit = -35.00199
+            float physics:upperLimit = 35.00199
+            custom float urdf:limit:effort = 10
         }
 
         def PhysicsRevoluteJoint "wheel_fr" (
@@ -168,10 +236,10 @@ over "vertigo"
             float newton:velocityLimit = 5729.578
             uniform token physics:axis = "Y"
             custom rel physics:body0
-            append rel physics:body0 = </vertigo/Geometry/base_link>
+            append rel physics:body0 = </vertigo/Geometry/base_link/steer_fr>
             custom rel physics:body1
-            append rel physics:body1 = </vertigo/Geometry/base_link/wheel_fr>
-            point3f physics:localPos0 = (0.24, -0.216, -0.055)
+            append rel physics:body1 = </vertigo/Geometry/base_link/steer_fr/wheel_fr>
+            point3f physics:localPos0 = (0, 0, 0)
             point3f physics:localPos1 = (0, 0, 0)
             quatf physics:localRot0 = (1, 0, 0, 0)
             quatf physics:localRot1 = (1, 0, 0, 0)

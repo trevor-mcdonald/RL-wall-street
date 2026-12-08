@@ -18,7 +18,21 @@ over "vertigo"
 {
     over "Physics"
     {
+        over "steer_fl" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+            prepend apiSchemas = ["MjcJointAPI"]
+        )
+        {
+        }
+
         over "wheel_fl" (
+            delete apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
+            prepend apiSchemas = ["MjcJointAPI"]
+        )
+        {
+        }
+
+        over "steer_fr" (
             delete apiSchemas = ["PhysicsDriveAPI:angular", "PhysicsJointStateAPI:angular"]
             prepend apiSchemas = ["MjcJointAPI"]
         )
@@ -60,6 +74,18 @@ over "vertigo"
         {
         }
 
+        def MjcActuator "steer_fl_actuator"
+        {
+            uniform double[] mjc:biasPrm = [0, -1.7453292608261108, -0.01745329238474369, 0, 0, 0, 0, 0, 0, 0]
+            uniform token mjc:biasType = "affine"
+            uniform double mjc:forceRange:max = 10
+            uniform double mjc:forceRange:min = -10
+            uniform double[] mjc:gainPrm = [1.7453292608261108, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            uniform token mjc:gainType = "fixed"
+            custom rel mjc:target
+            append rel mjc:target = </vertigo/Physics/steer_fl>
+        }
+
         def MjcActuator "wheel_fl_actuator"
         {
             uniform double[] mjc:biasPrm = [0, -1.7453292608261108, -0.01745329238474369, 0, 0, 0, 0, 0, 0, 0]
@@ -70,6 +96,18 @@ over "vertigo"
             uniform token mjc:gainType = "fixed"
             custom rel mjc:target
             append rel mjc:target = </vertigo/Physics/wheel_fl>
+        }
+
+        def MjcActuator "steer_fr_actuator"
+        {
+            uniform double[] mjc:biasPrm = [0, -1.7453292608261108, -0.01745329238474369, 0, 0, 0, 0, 0, 0, 0]
+            uniform token mjc:biasType = "affine"
+            uniform double mjc:forceRange:max = 10
+            uniform double mjc:forceRange:min = -10
+            uniform double[] mjc:gainPrm = [1.7453292608261108, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            uniform token mjc:gainType = "fixed"
+            custom rel mjc:target
+            append rel mjc:target = </vertigo/Physics/steer_fr>
         }
 
         def MjcActuator "wheel_fr_actuator"

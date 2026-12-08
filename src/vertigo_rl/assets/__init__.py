@@ -7,7 +7,18 @@
 
 from pathlib import Path
 
-from .vertigo import RIDE_HEIGHT, TILT_LIMIT, VERTIGO_CFG, VERTIGO_USD_PATH, WHEEL_RADIUS
+from .vertigo import (
+    PROP_TORQUE_COEFF,
+    RIDE_HEIGHT,
+    STEER_JOINTS,
+    STEER_LIMIT,
+    THRUST_MAX,
+    THRUST_TIME_CONSTANT,
+    TILT_LIMIT,
+    VERTIGO_CFG,
+    VERTIGO_USD_PATH,
+    WHEEL_RADIUS,
+)
 
 VERTIGO_RL_ASSETS_DIR = Path(__file__).resolve().parent / "data"
 """Path to project-owned asset data."""

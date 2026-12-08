@@ -4,7 +4,7 @@
         string creator = "URDF USD Converter v0.3.2"
     }
     defaultPrim = "vertigo"
-    doc = """Generated from Composed Stage of root layer /home/trevor/Documents/CompRobo/RL-wall-street/src/vertigo_rl/assets/data/vertigo/usd/vertigo/.asset-transformer-srhdm_6h/payloads/base.usd
+    doc = """Generated from Composed Stage of root layer /home/trevor/Documents/CompRobo/RL-wall-street/src/vertigo_rl/assets/data/vertigo/usd/vertigo/.asset-transformer-g9c3lkaj/payloads/base.usd
 """
     endTimeCode = 1000000
     kilogramsPerUnit = 1
@@ -86,7 +86,7 @@ def Xform "vertigo" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
             }
 
-            def Xform "wheel_fl" (
+            def Xform "steer_fl" (
                 prepend apiSchemas = ["IsaacLinkAPI"]
             )
             {
@@ -95,38 +95,48 @@ def Xform "vertigo" (
                 double3 xformOp:translate = (0.24, 0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
-                def Sphere "sphere" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
+                def Xform "wheel_fl" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
                 )
                 {
-                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
-                    rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
-                }
 
-                def Sphere "sphere_1" (
-                    prepend apiSchemas = ["PhysicsCollisionAPI"]
-                    displayName = "sphere"
-                    uiHints = {
-                        string displayName = "sphere"
+                    def Sphere "sphere" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
+                        rel material:binding = </vertigo/Materials/tire>
+                        double radius = 0.1003
+                        quatf xformOp:orient = (1, 0, 0, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0, 0, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
                     }
-                )
-                {
-                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
-                    uniform token purpose = "guide"
-                    double radius = 0.1003
-                    quatf xformOp:orient = (1, 0, 0, 0)
-                    float3 xformOp:scale = (1, 1, 1)
-                    double3 xformOp:translate = (0, 0, 0)
-                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Sphere "sphere_1" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI"]
+                        displayName = "sphere"
+                        uiHints = {
+                            string displayName = "sphere"
+                        }
+                    )
+                    {
+                        float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
+                        uniform token purpose = "guide"
+                        double radius = 0.1003
+                        quatf xformOp:orient = (1, 0, 0, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0, 0, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
                 }
             }
 
-            def Xform "wheel_fr" (
+            def Xform "steer_fr" (
                 prepend apiSchemas = ["IsaacLinkAPI"]
             )
             {
@@ -135,34 +145,44 @@ def Xform "vertigo" (
                 double3 xformOp:translate = (0.24, -0.216, -0.055)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
 
-                def Sphere "sphere" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
+                def Xform "wheel_fr" (
+                    prepend apiSchemas = ["IsaacLinkAPI"]
                 )
                 {
-                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
-                    rel material:binding = </vertigo/Materials/tire>
-                    double radius = 0.1003
                     quatf xformOp:orient = (1, 0, 0, 0)
                     float3 xformOp:scale = (1, 1, 1)
                     double3 xformOp:translate = (0, 0, 0)
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
-                }
 
-                def Sphere "sphere_1" (
-                    prepend apiSchemas = ["PhysicsCollisionAPI"]
-                    displayName = "sphere"
-                    uiHints = {
-                        string displayName = "sphere"
+                    def Sphere "sphere" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
+                        rel material:binding = </vertigo/Materials/tire>
+                        double radius = 0.1003
+                        quatf xformOp:orient = (1, 0, 0, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0, 0, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
                     }
-                )
-                {
-                    float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
-                    uniform token purpose = "guide"
-                    double radius = 0.1003
-                    quatf xformOp:orient = (1, 0, 0, 0)
-                    float3 xformOp:scale = (1, 1, 1)
-                    double3 xformOp:translate = (0, 0, 0)
-                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+                    def Sphere "sphere_1" (
+                        prepend apiSchemas = ["PhysicsCollisionAPI"]
+                        displayName = "sphere"
+                        uiHints = {
+                            string displayName = "sphere"
+                        }
+                    )
+                    {
+                        float3[] extent = [(-0.1003, -0.1003, -0.1003), (0.1003, 0.1003, 0.1003)]
+                        uniform token purpose = "guide"
+                        double radius = 0.1003
+                        quatf xformOp:orient = (1, 0, 0, 0)
+                        float3 xformOp:scale = (1, 1, 1)
+                        double3 xformOp:translate = (0, 0, 0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+                    }
                 }
             }
 
