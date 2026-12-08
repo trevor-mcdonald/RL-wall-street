@@ -23,14 +23,21 @@ VERTIGO_USD_PATH = Path(__file__).resolve().parent / "data" / "vertigo" / "usd" 
 TILT_JOINTS = ["front_tilt", "rear_tilt"]
 WHEEL_JOINTS = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
 PROP_BODIES = ["front_prop", "rear_prop"]
+STEER_JOINTS = ["steer_fl", "steer_fr"]  # front wheels, steered together
 
 # must match scripts/make_vertigo_urdf.py
 WHEEL_RADIUS = 0.1003  # [m] 7.9 in diameter
 WHEEL_DROP = 0.055  # [m] wheel centres sit this far below the chassis centre (body origin)
 RIDE_HEIGHT = WHEEL_RADIUS + WHEEL_DROP  # [m] body origin to the surface when resting on the wheels
 TILT_LIMIT = 2.618  # [rad] +/-150 deg (300 deg servo range)
+STEER_LIMIT = 0.6109  # [rad] +/-35 deg front-wheel steering (PLACEHOLDER until the steering CAD is integrated)
 SERVO_TORQUE = 2.47  # [N m] goBILDA 25-2 stall torque at 7.4 V
 SERVO_SPEED = 6.28  # [rad/s] goBILDA 25-2 no-load speed at 7.4 V (60 RPM)
+
+# propulsion: 10.5x5 props on 6S LiPo (shared by every task)
+THRUST_MAX = 25.2  # [N] per prop: measured 2.57 kgf at 1600 us = the 40 A current limit (thrust_vs_pwm_dec01_ramp_up.csv)
+THRUST_TIME_CONSTANT = 0.08  # [s] first-order spin-up lag. ESTIMATE for ~10 in props (not measured)
+PROP_TORQUE_COEFF = 0.017  # [m] reaction (yaw) torque per Newton of thrust, typical 10x5 prop; props counter-rotate
 
 # Rubber-band tyres. Newton/MuJoCo uses the LARGER friction of the two touching bodies, so the robot's own value
 # must not exceed the surfaces' (env_cfg.py), or it would override them. 0.4 = deliberately conservative.
@@ -68,6 +75,14 @@ VERTIGO_CFG = ArticulationCfg(
             stiffness=20.0,
             damping=1.0,
         ),
+        # front-wheel steering: position-controlled, servo assumed strong enough (not chosen yet)
+        "steering": ImplicitActuatorCfg(
+            joint_names_expr=STEER_JOINTS,
+            joint_effort_limit=10.0,
+            joint_velocity_limit=6.0,
+            stiffness=20.0,
+            damping=1.0,
+        ),
         # free-rolling wheels: no motor, just a little bearing friction
         "wheels": ImplicitActuatorCfg(
             joint_names_expr=WHEEL_JOINTS,
@@ -77,4 +92,4 @@ VERTIGO_CFG = ArticulationCfg(
         ),
     },
 )
-"""Vertigo-style robot: 4 free-rolling wheels + 2 propellers on +/-150 deg tilt joints (axis = body Y)."""
+"""Vertigo-style robot: 4 free-rolling wheels (front pair steers +/-35 deg) + 2 propellers on +/-150 deg tilt joints."""

@@ -18,6 +18,11 @@ def test_task_registrations():
             "env_cfg_entry_point": "vertigo_rl.tasks.wall_climb_direct.config.vertigo.env_cfg:WallClimbEnvCfg",
             "default_agent": "rsl_rl",
         },
+        "VertigoRl-Drive-To-Point-Vertigo-Direct": {
+            "entry_point": "vertigo_rl.tasks.drive_to_point_direct.config.vertigo.env:DriveToPointEnv",
+            "env_cfg_entry_point": "vertigo_rl.tasks.drive_to_point_direct.config.vertigo.env_cfg:DriveToPointEnvCfg",
+            "default_agent": "rsl_rl",
+        },
     }
 
     for task_id, expected_values in expected.items():

@@ -18,7 +18,19 @@ over "vertigo"
 {
     over "Physics"
     {
+        over "steer_fl" (
+            prepend apiSchemas = ["PhysxJointAPI"]
+        )
+        {
+        }
+
         over "wheel_fl" (
+            prepend apiSchemas = ["PhysxJointAPI"]
+        )
+        {
+        }
+
+        over "steer_fr" (
             prepend apiSchemas = ["PhysxJointAPI"]
         )
         {
